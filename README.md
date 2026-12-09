@@ -1,48 +1,17 @@
 # meilisearch-docker-render
 
-Deploy Meilisearch to render.com and fly.io
+Meilisearch for turismo-piaui, deployed by Dokploy from `docker-compose.yml`. Every push to `main` redeploys.
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)
+## Upgrade
 
-## Environment Variables
+1. Change the image tag in `docker-compose.yml` and push to `main`.
+2. `MEILI_UPGRADE_DB=true` migrates the data in the `meili_data` volume on startup.
+3. Check `GET /tasks?types=upgradeDatabase` succeeded and site search returns results.
 
-- `MEILI_HTTP_ADDR` -- the address you want your Meilisearch server to run on. (Default = `0.0.0.0:80`)
-- `MEILI_MASTER_KEY` -- the master key (Default = `{randomly_generated_key}`)
-- `MEILI_DB_PATH` -- where we want to persist the data. Probably don't need to change this, as it's also in the render.yaml (Default = `/meili-data`)
-- `MEILI_ENV` -- environemnt level. Options are `development` or `production`. (Default = `development`)
-
-See full list of options you can configure [here](https://www.meilisearch.com/docs/learn/configuration/instance_options)
+If the upgrade fails: delete the `meili_data` volume, redeploy, and reindex every collection from the Strapi Meilisearch plugin. Strapi is the source of truth.
 
 ## Run locally
 
-Install Docker Desktop
-
-https://docs.docker.com/get-docker/
-
-Build the image
-
 ```bash
-docker build -t meilisearch .
+MEILI_MASTER_KEY=local-master-key docker compose up
 ```
-
-Launch a container
-
-```bash
-docker run --env MEILI_MASTER_KEY=0xIMnKxGoGmSx0u3cBXKCjvhuFDfnul4 -p 7700:7700 -d meilisearch
-```
-
-## Deploy fly.io
-
-```bash
-## Create a new app
-fly launch
-
-## Deploy or update for the new version
-fly deploy
-```
-
-Reference: https://dev.to/jakovglavac/deploy-meilisearch-on-flyio-p89
-
-## Deploy in fly.io
-
-It always is a problem because the database version is not compatible with the engine version. So, I delete the volume and recreate it.
