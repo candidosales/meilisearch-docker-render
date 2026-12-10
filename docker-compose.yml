@@ -14,3 +14,5 @@ services:
 
 volumes:
   meili_data:
+    name: meilisearch-api-a-3qb4pi_meili_data
+    external: true
