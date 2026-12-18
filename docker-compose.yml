@@ -8,11 +8,32 @@ services:
       - MEILI_ENV=production
       - MEILI_MASTER_KEY=${MEILI_MASTER_KEY}
       - MEILI_UPGRADE_DB=true
+      # A federated hybrid search embeds the query once, not once per index.
+      - MEILI_EXPERIMENTAL_EMBEDDING_CACHE_ENTRIES=1000
+      # Meilisearch rejects private IPs as embedder URLs; allow this Compose network.
+      - MEILI_EXPERIMENTAL_ALLOWED_IP_NETWORKS=172.16.0.0/12
     volumes:
       - meili_data:/meili_data
+    restart: unless-stopped
+
+  # Embedding model for hybrid search, reached by Meilisearch at
+  # http://f2llm:8080/v1/embeddings. No published port.
+  f2llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-b13409
+    command: >-
+      -m /models/F2LLM-v2-0.6B.Q8_0.gguf
+      --embeddings --pooling last
+      -t 3 -c 4096 -b 512 -ub 512 -np 1
+    volumes:
+      - f2llm_models:/models:ro
+    mem_limit: 1536m
     restart: unless-stopped
 
 volumes:
   meili_data:
     name: meilisearch-api-a-3qb4pi_meili_data
+    external: true
+  # Holds F2LLM-v2-0.6B.Q8_0.gguf from huggingface.co/mradermacher/F2LLM-v2-0.6B-GGUF.
+  f2llm_models:
+    name: f2llm_models
     external: true
